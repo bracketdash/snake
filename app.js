@@ -110,7 +110,6 @@
 
   function startLive() {
     auto.stop();
-    clearTimeout(next);
     if (crash || state.food < 0 || !move) fresh(state.size);
     live = true;
     turns = [];
@@ -128,21 +127,21 @@
     render();
   }
 
-  let next = 0;
-  const auto = Autoplay($("auto"), {
+  const auto = Playset.autoplay($("auto"), {
     rate,
     step() {
       if (!move) return undefined;
       own = false;
       step(move.to, STEP / rate());
-      if (state.food < 0 && again) {
-        clearTimeout(next);
-        next = setTimeout(() => { fresh(state.size); auto.start(); }, 3200);
-      }
       return state.food < 0 ? undefined : STEP;
     },
+    again: () => again && state.food < 0,
+    restart() {
+      fresh(state.size);
+      history.push(state);
+    },
+    pause: 3200,
     onChange(on) {
-      if (on) clearTimeout(next); // (it also stops by itself at the end, with the next one on its way)
       if (on) stopLive();
       if (on && (state.food < 0 || crash)) fresh(state.size);
       if (on) history.push(state); // Undo goes back to here
@@ -152,7 +151,6 @@
   });
 
   function fresh(size) {
-    clearTimeout(next);
     stopLive();
     crash = "";
     begin(size);
@@ -291,7 +289,6 @@
   $("undo").addEventListener("click", () => {
     if (!history.canUndo()) return;
     auto.stop();
-    clearTimeout(next);
     stopLive();
     // After a crash, back far enough to do something about it.
     for (let k = crash ? 6 : 1; k > 0 && history.canUndo(); k--) state = history.undo();
@@ -312,7 +309,7 @@
     fresh(+b.dataset.size);
     if (on) auto.start();
   });
-  $("again").addEventListener("change", (e) => { again = e.target.checked; if (!again) clearTimeout(next); save(); });
+  $("again").addEventListener("change", (e) => { again = e.target.checked; save(); });
   $("track").addEventListener("change", (e) => { track = e.target.checked; save(); redraw(); });
   $("hints").addEventListener("change", (e) => { hints = e.target.checked; save(); redraw(); });
   $("play").addEventListener("click", () => { if (live) stopLive(); else startLive(); });

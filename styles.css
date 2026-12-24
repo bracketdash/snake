@@ -21,9 +21,6 @@
 #tools { flex-wrap: nowrap; }
 #tools > button { white-space: nowrap; }
 @media (max-width: 360px) { #tools { gap: 6px; } #tools > button { padding-inline: 9px; } }
-.autoplay { align-items: center; display: inline-flex; gap: 6px; }
-.autoplay svg { fill: currentColor; height: 16px; width: 16px; }
-.autoplay[aria-pressed="false"] .stop, .autoplay[aria-pressed="true"] .go { display: none; }
 #sizes { margin: var(--ps-space-3) 0; }
 
 @media (min-width: 960px) {
