@@ -23,6 +23,8 @@
 #sizes { margin: var(--ps-space-3) 0; }
 
 @media (min-width: 960px) {
-  .board { max-width: min(640px, 100svh - 220px); }
+  .ps-container.ps-panes { --ps-pane-1: 640px; }
+  /* (Playset scales the page up on big screens, so the window's height is divided by that.) */
+  .board { max-width: min(640px, 100dvh / var(--ps-zoom) - 180px); }
   .side { padding-top: 44px; }
 }

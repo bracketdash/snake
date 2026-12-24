@@ -77,7 +77,7 @@
       return state.food < 0 ? undefined : STEP;
     },
     onChange(on) {
-      clearTimeout(next);
+      if (on) clearTimeout(next); // (it also stops by itself at the end, with the next one on its way)
       if (on && state.food < 0) fresh(state.size);
       if (on) history.push(state); // Undo goes back to here
       else save();
@@ -233,7 +233,7 @@
     fresh(+b.dataset.size);
     if (on) auto.start();
   });
-  $("again").addEventListener("change", (e) => { again = e.target.checked; save(); });
+  $("again").addEventListener("change", (e) => { again = e.target.checked; if (!again) clearTimeout(next); save(); });
   $("track").addEventListener("change", (e) => { track = e.target.checked; save(); redraw(); });
 
   const KEYS = { ArrowUp: "up", ArrowRight: "right", ArrowDown: "down", ArrowLeft: "left" };
