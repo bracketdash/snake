@@ -1,7 +1,7 @@
 {
   "name": "snake",
   "private": true,
-  "description": "Snake with no clock: see the best way to turn, or watch it eat apple after apple until it fills the whole board.",
+  "description": "Play Snake, take it a step at a time with hints, or watch it eat apple after apple until it fills the whole board",
   "scripts": {
     "test": "node --test",
     "stamp": "node tools/stamp.js"

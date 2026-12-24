@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Snake</title>
-    <meta name="description" content="Snake with no clock: see the best way to turn, or watch it eat apple after apple until it fills the whole board." />
+    <meta name="description" content="Play Snake, take it a step at a time with hints, or watch it eat apple after apple until it fills the whole board." />
     <link rel="icon" href="https://bracketdash.github.io/hatchlings/images/egg.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@^1.3/playset.css" />
     <link rel="stylesheet" href="https://bracketdash.github.io/hatchlings/plugs.css" />
-    <link rel="stylesheet" href="styles.css?v=e0662558" />
+    <link rel="stylesheet" href="styles.css?v=903c4997" />
     <script>try { document.documentElement.dataset.psTheme = localStorage.getItem("ps-theme") || "auto"; } catch (e) { document.documentElement.dataset.psTheme = "auto"; }</script>
     <meta name="theme-color" content="#28343f" />
   </head>
@@ -25,8 +25,8 @@
             <p>Steer the snake to the apples. Each one makes it a square longer. It can't go through the walls or itself, so the longer it gets, the harder it is to turn. Fill the whole board and you've won.</p>
             <h3>Using this page</h3>
             <ul>
-              <li>There's no clock: the snake moves only when you do. Swipe the board, tap the side you want to go, or use the arrow keys.</li>
-              <li>The dashed square is the best way to go, and the blue button goes there.</li>
+              <li><b>Play</b> starts the snake moving, a little faster with each apple. Swipe the board, tap the side you want to go, or use the arrow keys to turn. Space pauses.</li>
+              <li>Want to think it over? Without Play, it moves only when you do. The dashed square is the best way to go, and the button with the arrow goes there.</li>
               <li><b>Auto</b> keeps going by itself until the board is full.</li>
               <li><b>Show the loop</b> draws the path it has in mind. It goes through every square and back to where it began.</li>
             </ul>
@@ -48,10 +48,11 @@
         </div>
         <div class="ps-pane side">
           <div class="ps-row" id="doing">
-            <button type="button" class="ps-btn--primary" id="best"></button>
+            <button type="button" class="ps-btn--primary" id="play" title="It keeps moving, and you steer"></button>
             <button type="button" id="auto" title="Keep going the best way"></button>
           </div>
-          <div class="ps-row">
+          <div class="ps-row" id="tools">
+            <button type="button" id="best" title="Take one step the best way"></button>
             <button type="button" id="undo">Undo</button>
             <button type="button" id="start-over">Start over</button>
           </div>
@@ -62,7 +63,8 @@
           </div>
           <div class="ps-options">
             <label>Show the loop <span class="ps-switch"><input type="checkbox" id="track" /></span></label>
-            <label>Start another once it's full <span class="ps-switch"><input type="checkbox" id="again" /></span></label>
+            <label>Show the best way while I play <span class="ps-switch"><input type="checkbox" id="hints" /></span></label>
+            <label>Start another once Auto fills it <span class="ps-switch"><input type="checkbox" id="again" /></span></label>
           </div>
         </div>
       </div>
@@ -86,6 +88,6 @@
     <script src="https://bracketdash.github.io/hatchlings/speed.js"></script>
     <script src="autoplay.js?v=c1dc20a0"></script>
     <script src="snake.js?v=69fc54d0"></script>
-    <script src="app.js?v=3d9305b0"></script>
+    <script src="app.js?v=4cdd38fe"></script>
   </body>
 </html>

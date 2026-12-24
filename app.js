@@ -13,21 +13,27 @@
   const saved = Playset.store.read(STORAGE_KEY) || {};
   const normalize = (s) => (S.isState(s) ? { size: s.size, body: s.body, food: s.food, eaten: s.eaten } : null);
   let state = normalize(saved.state), loop = null;
-  let again = saved.again === true, track = saved.track === true;
+  let again = saved.again === true, track = saved.track === true, hints = saved.hints === true;
+  let own = saved.own === true;      // it's all been played moving, with no help, so it can be the player's best
+  const bests = {};                  // the most apples in a game of the player's own, by board size
+  for (const n of [8, 12, 16]) if (Number.isInteger(saved.bests?.[n]) && saved.bests[n] > 0) bests[n] = saved.bests[n];
   let history = Playset.store.history(300, saved.history, normalize);
   if (state) loop = S.isLoop(saved.loop, state.size) ? S.loopFrom(saved.loop) : S.makeLoop(state.size);
   else begin(12);
 
   let move = null;    // the best move now
   let was = null;     // the last step, for drawing: { tail, at, ms }
+  let live = false;   // it's moving by itself, and the player steers
+  let crash = "";     // what it ran into, once it has
   let party = 0;      // when the board was filled
 
   function begin(size) {
     loop = S.makeLoop(size);
     state = S.start(size, Math.random, loop);
+    own = true;
   }
   function save() {
-    Playset.store.write(STORAGE_KEY, { state, loop: loop.next, history: history.list, again, track }, { shrink: () => history.halve() });
+    Playset.store.write(STORAGE_KEY, { state, loop: loop.next, history: history.list, again, track, hints, own, bests }, { shrink: () => history.halve() });
   }
   function think() {
     loop = S.fitLoop(state, loop);
@@ -44,16 +50,21 @@
     if (state.food < 0) {
       party = performance.now();
     }
-    if (ate || !auto.on) save();
+    crash = "";
+    if (ate && own && state.eaten > (bests[state.size] || 0)) bests[state.size] = state.eaten;
+    if (state.food < 0) stopLive();
+    if (!live && (ate || !auto.on)) save();
     render();
   }
 
-  /** A step of the player's. */
+  /** A step of the player's, or a turn while it's moving. */
   function go(dir) {
+    if (live) { turn(dir); return; }
     auto.stop();
     const to = S.step(state.size, state.body[0], dir);
     if (state.food < 0) return;
     if (!S.canGo(state, to)) { bump(dir); return; }
+    own = false; // with all the time in the world, it isn't a record
     history.push(state);
     step(to, 80);
   }
@@ -64,11 +75,65 @@
     canvas.animate([{ transform: "none" }, { transform: `translate(${c * 4}px, ${r * 4}px)` }, { transform: "none" }], 130);
   }
 
+  /* ---------- playing: it keeps moving, and the player steers ---------- */
+
+  let ticking = 0, turns = [], stalled = false;
+  const heading = () => S.dirTo(state.size, state.body[1], state.body[0]);
+  const BACK = { up: "down", down: "up", left: "right", right: "left" };
+  /** How long a square takes: a little less with each apple. */
+  const pace = () => Math.max(105, 185 - state.eaten * 2) / rate();
+
+  /** Turn at the next square. Two turns can wait their turn, for a quick U. */
+  function turn(dir) {
+    const now = turns[turns.length - 1] || heading();
+    if (dir !== now && dir !== BACK[now] && turns.length < 2) turns.push(dir);
+  }
+
+  function tick() {
+    if (!live) return;
+    if (document.querySelector("dialog[open]")) { ticking = setTimeout(tick, 300); return; }
+    const dir = turns.shift() || heading(), to = S.step(state.size, state.body[0], dir);
+    if (S.canGo(state, to)) {
+      stalled = false;
+      if (hints) own = false;
+      history.push(state);
+      step(to, pace());
+    } else if (!stalled) stalled = true; // one square's worth of time to turn away
+    else {
+      crash = to < 0 ? "a wall" : "yourself";
+      stopLive();
+      if (!still()) canvas.animate([0, -7, 7, -4, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })), 320);
+      return;
+    }
+    if (live) ticking = setTimeout(tick, pace());
+  }
+
+  function startLive() {
+    auto.stop();
+    clearTimeout(next);
+    if (crash || state.food < 0 || !move) fresh(state.size);
+    live = true;
+    turns = [];
+    stalled = false;
+    const box = canvas.getBoundingClientRect();
+    if (box.top < 0 || box.bottom > innerHeight) canvas.scrollIntoView({ block: "center" });
+    render();
+    ticking = setTimeout(tick, 500);
+  }
+  function stopLive() {
+    if (!live) return;
+    live = false;
+    clearTimeout(ticking);
+    save();
+    render();
+  }
+
   let next = 0;
   const auto = Autoplay($("auto"), {
     rate,
     step() {
       if (!move) return undefined;
+      own = false;
       step(move.to, STEP / rate());
       if (state.food < 0 && again) {
         clearTimeout(next);
@@ -78,7 +143,8 @@
     },
     onChange(on) {
       if (on) clearTimeout(next); // (it also stops by itself at the end, with the next one on its way)
-      if (on && state.food < 0) fresh(state.size);
+      if (on) stopLive();
+      if (on && (state.food < 0 || crash)) fresh(state.size);
       if (on) history.push(state); // Undo goes back to here
       else save();
       render();
@@ -87,6 +153,8 @@
 
   function fresh(size) {
     clearTimeout(next);
+    stopLive();
+    crash = "";
     begin(size);
     history = Playset.store.history(300);
     was = null;
@@ -162,7 +230,7 @@
       ctx.fillStyle = "#14231b";
       ctx.beginPath(); ctx.arc(x + dx * s * 0.04, y + dy * s * 0.04, s * 0.065, 0, 7); ctx.fill();
     }
-    if (move && !auto.on && part === 1) {
+    if (move && !auto.on && !crash && (live ? hints : part === 1)) {
       const [x, y] = at(move.to);
       ctx.setLineDash([s * 0.16, s * 0.12]);
       ctx.strokeStyle = "#9fd0f5";
@@ -190,14 +258,20 @@
   function render() {
     const { size, body, food, eaten } = state, full = food < 0, dir = move && S.dirTo(size, body[0], move.to);
     const percent = Math.floor((body.length / (size * size)) * 100);
-    $("status").textContent = full ? "The whole board!" : `${eaten} ${eaten === 1 ? "apple" : "apples"}`;
-    $("status").setAttribute("aria-live", auto.on ? "off" : "polite");
+    const apples = `${eaten} ${eaten === 1 ? "apple" : "apples"}`, most = bests[size];
+    $("status").textContent = full ? "The whole board!" : crash ? `Ouch! ${apples}` : apples;
+    $("status").setAttribute("aria-live", auto.on || live ? "off" : "polite");
     $("hint").textContent = full ? `All ${size * size} squares. There's no room for another apple.`
+      : crash ? `You ran into ${crash}.${own && most ? (eaten >= most ? " That's your best yet." : ` Your best is ${most}.`) : ""} Undo goes back a few squares.`
+      : live ? `Swipe or use the arrow keys to turn.${most ? ` Your best is ${most}.` : ""}`
       : !move ? "Boxed in! Undo to try another way."
         : auto.on ? `${percent}% of the board`
           : WHY[move.why];
     $("best").textContent = full ? "Full" : dir ? `${ARROWS[dir]} Go ${dir}` : "Stuck";
-    $("best").disabled = !move || auto.on;
+    $("best").disabled = !move || auto.on || live || !!crash;
+    $("play").textContent = live ? "Pause" : crash || full ? "Play again" : "Play";
+    $("play").setAttribute("aria-pressed", String(live));
+    $("hints").checked = hints;
     $("undo").disabled = !history.canUndo();
     canvas.setAttribute("aria-label", full ? "The snake fills the board" : `Snake of ${body.length} squares, head at row ${Math.floor(body[0] / size) + 1}, column ${(body[0] % size) + 1}. Apple at row ${Math.floor(food / size) + 1}, column ${(food % size) + 1}`);
     document.querySelectorAll("#sizes [data-size]").forEach((b) => b.setAttribute("aria-checked", String(+b.dataset.size === size)));
@@ -210,6 +284,7 @@
 
   $("best").addEventListener("click", () => {
     if (!move) return;
+    own = false;
     history.push(state);
     step(move.to, 80);
   });
@@ -217,7 +292,11 @@
     if (!history.canUndo()) return;
     auto.stop();
     clearTimeout(next);
-    state = history.undo();
+    stopLive();
+    // After a crash, back far enough to do something about it.
+    for (let k = crash ? 6 : 1; k > 0 && history.canUndo(); k--) state = history.undo();
+    crash = "";
+    own = false; // a game with squares taken back isn't a record
     was = null;
     party = 0;
     think();
@@ -235,10 +314,17 @@
   });
   $("again").addEventListener("change", (e) => { again = e.target.checked; if (!again) clearTimeout(next); save(); });
   $("track").addEventListener("change", (e) => { track = e.target.checked; save(); redraw(); });
+  $("hints").addEventListener("change", (e) => { hints = e.target.checked; save(); redraw(); });
+  $("play").addEventListener("click", () => { if (live) stopLive(); else startLive(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) stopLive(); });
+  addEventListener("blur", stopLive);
 
-  const KEYS = { ArrowUp: "up", ArrowRight: "right", ArrowDown: "down", ArrowLeft: "left" };
+  const KEYS = { ArrowUp: "up", ArrowRight: "right", ArrowDown: "down", ArrowLeft: "left", w: "up", d: "right", s: "down", a: "left", W: "up", D: "right", S: "down", A: "left" };
   document.addEventListener("keydown", (e) => {
-    if (!KEYS[e.key] || e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
+    if (e.key === " " && !e.target.closest("button, input, a")) { e.preventDefault(); if (!e.repeat) $("play").click(); return; }
+    if (!KEYS[e.key]) return;
+    if (live && e.repeat) { e.preventDefault(); return; }
     e.preventDefault();
     go(KEYS[e.key]);
   });
@@ -261,7 +347,7 @@
       const box = canvas.getBoundingClientRect(), cell = box.width / state.size, head = state.body[0];
       const x = (e.clientX - box.left) / cell - 0.5 - (head % state.size), y = (e.clientY - box.top) / cell - 0.5 - Math.floor(head / state.size);
       const ways = [[Math.abs(x), x > 0 ? "right" : "left"], [Math.abs(y), y > 0 ? "down" : "up"]].sort((a, b) => b[0] - a[0]).filter(([d]) => d > 0.5).map(([, d]) => d);
-      const way = ways.find((d) => S.canGo(state, S.step(state.size, head, d))) || ways[0];
+      const way = live ? ways.find((d) => d !== heading() && d !== BACK[heading()]) : ways.find((d) => S.canGo(state, S.step(state.size, head, d))) || (live ? null : ways[0]);
       if (way) go(way);
     }
     from = null;
@@ -269,7 +355,7 @@
   canvas.addEventListener("pointercancel", () => { from = null; });
   addEventListener("pagehide", save);
 
-  window.SnakeApp = { get state() { return state; }, get move() { return move; }, set(s) { state = s; was = null; think(); render(); }, step, auto, fresh };
+  window.SnakeApp = { get live() { return live; }, get crash() { return crash; }, get bests() { return bests; }, get state() { return state; }, get move() { return move; }, set(s) { state = s; was = null; think(); render(); }, step, auto, fresh };
   think();
   render();
 })();
