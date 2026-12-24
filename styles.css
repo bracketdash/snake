@@ -1,0 +1,28 @@
+/* Snake: only what's particular to this app.
+   The frame and colors come from Playset (playset.css). */
+
+.ps-turn { font-variant-numeric: tabular-nums; margin: 0 0 var(--ps-space-3); }
+
+.board {
+  aspect-ratio: 1;
+  background: #243f31;
+  border-radius: 12px;
+  cursor: pointer;
+  display: block;
+  margin: 0 auto;
+  max-width: min(480px, 100svh - 200px);
+  min-width: 260px;
+  touch-action: none;
+  width: 100%;
+}
+
+#best { min-width: 170px; }
+.autoplay { align-items: center; display: inline-flex; gap: 6px; }
+.autoplay svg { fill: currentColor; height: 16px; width: 16px; }
+.autoplay[aria-pressed="false"] .stop, .autoplay[aria-pressed="true"] .go { display: none; }
+#sizes { margin: var(--ps-space-3) 0; }
+
+@media (min-width: 960px) {
+  .board { max-width: min(640px, 100svh - 220px); }
+  .side { padding-top: 44px; }
+}
