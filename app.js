@@ -13,7 +13,8 @@
   const saved = Playset.store.read(STORAGE_KEY) || {};
   const normalize = (s) => (S.isState(s) ? { size: s.size, body: s.body, food: s.food, eaten: s.eaten } : null);
   let state = normalize(saved.state), loop = null;
-  let again = saved.again === true, track = saved.track === true, hints = saved.hints === true;
+  let again = saved.again === true, track = saved.track === true;
+  let hints = saved.showHints !== false; // show the best way to go
   let own = saved.own === true;      // it's all been played moving, with no help, so it can be the player's best
   const bests = {};                  // the most apples in a game of the player's own, by board size
   for (const n of [8, 12, 16]) if (Number.isInteger(saved.bests?.[n]) && saved.bests[n] > 0) bests[n] = saved.bests[n];
@@ -33,7 +34,7 @@
     own = true;
   }
   function save() {
-    Playset.store.write(STORAGE_KEY, { state, loop: loop.next, history: history.list, again, track, hints, own, bests }, { shrink: () => history.halve() });
+    Playset.store.write(STORAGE_KEY, { state, loop: loop.next, history: history.list, again, track, showHints: hints, own, bests }, { shrink: () => history.halve() });
   }
   function think() {
     loop = S.fitLoop(state, loop);
@@ -228,7 +229,7 @@
       ctx.fillStyle = "#14231b";
       ctx.beginPath(); ctx.arc(x + dx * s * 0.04, y + dy * s * 0.04, s * 0.065, 0, 7); ctx.fill();
     }
-    if (move && !auto.on && !crash && (live ? hints : part === 1)) {
+    if (move && !auto.on && !crash && hints && (live || part === 1)) {
       const [x, y] = at(move.to);
       ctx.setLineDash([s * 0.16, s * 0.12]);
       ctx.strokeStyle = "#9fd0f5";
@@ -264,8 +265,10 @@
       : live ? `Swipe or use the arrow keys to turn.${most ? ` Your best is ${most}.` : ""}`
       : !move ? "Boxed in! Undo to try another way."
         : auto.on ? `${percent}% of the board`
+          : !hints ? "Tap Play, or go a square at a time."
           : WHY[move.why];
     $("best").textContent = full ? "Full" : dir ? `${ARROWS[dir]} Go ${dir}` : "Stuck";
+    $("best").hidden = !hints;
     $("best").disabled = !move || auto.on || live || !!crash;
     $("play").textContent = live ? "Pause" : crash || full ? "Play again" : "Play";
     $("play").setAttribute("aria-pressed", String(live));
@@ -311,7 +314,7 @@
   });
   $("again").addEventListener("change", (e) => { again = e.target.checked; save(); });
   $("track").addEventListener("change", (e) => { track = e.target.checked; save(); redraw(); });
-  $("hints").addEventListener("change", (e) => { hints = e.target.checked; save(); redraw(); });
+  $("hints").addEventListener("change", (e) => { hints = e.target.checked; save(); render(); });
   $("play").addEventListener("click", () => { if (live) stopLive(); else startLive(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) stopLive(); });
   addEventListener("blur", stopLive);

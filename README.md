@@ -1,13 +1,14 @@
 # Snake
 
-Play Snake, take it a step at a time with a hint for every turn, or watch it eat apple after apple until the snake fills the whole board.
+Play Snake, with or without a hint for every turn, take it a step at a time, or watch it eat apple after apple until the snake fills the whole board.
 
 1. Go here: https://bracketdash.github.io/snake/
 2. Tap **Play** and steer: swipe the board, tap the side you want to go, or use the arrow keys (or W, A, S and D). It goes a little faster with each apple. Space pauses, and so does leaving the page. Your best on each board size is kept, for games without Undo or any help.
 3. Tap **Auto** to watch it play. The arrow at the top right makes it go faster. An 8 × 8 board takes about a minute and a half at normal speed, 12 × 12 about seven, and 16 × 16 over twenty. Turn on **Start another once Auto fills it** to keep it going.
 4. Turn on **Show the loop** to see the path it has in mind, and where it cuts corners.
-5. To take your time, don't press Play: then the snake moves only when you do. The dashed square is the best way to go, and the button with the arrow goes there. **Show the best way while I play** keeps the dashed square in a moving game too.
-6. If you box yourself in or run into something, Undo takes you back.
+5. To take your time, don't press Play: then the snake moves only when you do.
+6. The dashed square is the best way to go, and the button with the arrow goes there when the snake is waiting for you. Turn off **Show hints** to play without them, and to set a best.
+7. If you box yourself in or run into something, Undo takes you back.
 
 Your game is saved in your browser.
 

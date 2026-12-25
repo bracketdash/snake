@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Snake</title>
-    <meta name="description" content="Play Snake, take it a step at a time with hints, or watch it eat apple after apple until it fills the whole board." />
+    <meta name="description" content="Play Snake, with or without hints, take it a step at a time, or watch it eat apple after apple until it fills the whole board." />
     <link rel="icon" href="https://bracketdash.github.io/hatchlings/images/egg.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/playset@^1.4/playset.css" />
     <link rel="stylesheet" href="https://bracketdash.github.io/hatchlings/plugs.css" />
-    <link rel="stylesheet" href="styles.css?v=1357c224" />
+    <link rel="stylesheet" href="styles.css?v=f4cc0564" />
     <script>try { document.documentElement.dataset.psTheme = localStorage.getItem("ps-theme") || "auto"; } catch (e) { document.documentElement.dataset.psTheme = "auto"; }</script>
     <meta name="theme-color" content="#28343f" />
   </head>
@@ -26,7 +26,8 @@
             <h3>Using this page</h3>
             <ul>
               <li><b>Play</b> starts the snake moving, a little faster with each apple. Swipe the board, tap the side you want to go, or use the arrow keys to turn. Space pauses.</li>
-              <li>Want to think it over? Without Play, it moves only when you do. The dashed square is the best way to go, and the button with the arrow goes there.</li>
+              <li>Want to think it over? Without Play, it moves only when you do.</li>
+              <li>The dashed square is the best way to go, and the button with the arrow goes there. Turn off <b>Show hints</b> to play without them. Only games without help can be your best.</li>
               <li><b>Auto</b> keeps going by itself until the board is full.</li>
               <li><b>Show the loop</b> draws the path it has in mind. It goes through every square and back to where it began.</li>
             </ul>
@@ -62,8 +63,8 @@
             <button type="button" role="radio" data-size="16">16 × 16</button>
           </div>
           <div class="ps-options">
+            <label>Show hints <span class="ps-switch"><input type="checkbox" id="hints" /></span></label>
             <label>Show the loop <span class="ps-switch"><input type="checkbox" id="track" /></span></label>
-            <label>Show the best way while I play <span class="ps-switch"><input type="checkbox" id="hints" /></span></label>
             <label>Start another once Auto fills it <span class="ps-switch"><input type="checkbox" id="again" /></span></label>
           </div>
         </div>
@@ -87,6 +88,6 @@
     <script src="https://cdn.jsdelivr.net/npm/playset@^1.4/plugins/utils/playset-utils.js"></script>
     <script src="https://bracketdash.github.io/hatchlings/speed.js"></script>
     <script src="snake.js?v=69fc54d0"></script>
-    <script src="app.js?v=b05f1882"></script>
+    <script src="app.js?v=76cfdfda"></script>
   </body>
 </html>

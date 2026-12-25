@@ -29,3 +29,5 @@
   .board { max-width: min(640px, 100dvh / var(--ps-zoom) - 180px); }
   .side { padding-top: 44px; }
 }
+
+#best[hidden] { display: none; }
